@@ -1,113 +1,575 @@
 import os
-import json
-import time
-from pathlib import Path
 import streamlit as st
 
-os.environ["HF_HUB_DISABLE_SYMLINKS"] = "1"
+# --- Page Configuration ---
+st.set_page_config(
+    page_title="ScholarNav — Scheme Eligibility Platform",
+    page_icon="🎓",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
-st.set_page_config(page_title="Scholarship RAG - Production Admin Dashboard", layout="wide")
+chat_message = getattr(st, "chat_message")
+chat_input = getattr(st, "chat_input")
 
-st.title("⚙️ Scholarship RAG: Pipeline & Search Dashboard")
+# --- Session State Initialization ---
+defaults = {
+    "bw_theme": "dark",  # "dark" (black) or "light" (white)
+    "active_tab": "Chat Assistant",
+    "user_name": "Rahul Sharma",
+    "user_email": "rahul.sharma@example.com",
+    "state_domicile": "All India",
+    "social_category": "All Categories",
+    "annual_income": 600000,
+    "education_level": "All Levels",
+    "top_k": 5,
+    "groq_key": os.environ.get("GROQ_API_KEY", ""),
+    "conversations": {
+        "Current Session": []
+    },
+    "active_chat": "Current Session",
+    "pending_prompt": None,
+    "tracker_items": [
+        {"scheme": "National Overseas Scholarship (NOS)", "status": "Saved", "grant": "Full Tuition + Stipend"},
+        {"scheme": "INSPIRE SHE Scholarship", "status": "Documents Ready", "grant": "₹80,000 / year"},
+        {"scheme": "ICCR General Scholarship", "status": "Submitted", "grant": "Tuition + HRA"},
+    ],
+}
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "📤 Batch PDF Ingestion", 
-    "🔍 Document & Metadata Inspector", 
-    "🧩 Chunk Quality Auditor",
-    "⚡ Phase 2: Hybrid Search Tester"
-])
+for k, v in defaults.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
 
-PROCESSED_DIR = Path("data/processed")
-RAW_DIR = Path("data/raw_pdfs")
-RAW_DIR.mkdir(parents=True, exist_ok=True)
+# --- Backend Pipeline Loading ---
+pipeline_ready = True
+pipeline_notice = ""
 
-with tab1:
-    st.header("Batch Ingestion Pipeline")
-    uploaded_files = st.file_uploader("Upload Government Circular PDFs", type=["pdf"], accept_multiple_files=True)
-    
-    if uploaded_files:
-        for uploaded_file in uploaded_files:
-            save_path = RAW_DIR / uploaded_file.name
-            with open(save_path, "wb") as f:
-                f.write(uploaded_file.getbuffer())
-        st.success(f"Saved {len(uploaded_files)} PDF(s) to `data/raw_pdfs/`")
+try:
+    from src.retrieval.vector_store import HybridVectorStore
+except Exception as e:
+    pipeline_ready = False
+    pipeline_notice += f"Vector Store: {e} | "
 
-    if st.button("🚀 Run Batch Ingestion Pipeline"):
-        with st.spinner("Processing documents..."):
-            from src.ingestion.batch_parser import SmartHybridPDFPipeline
-            pipeline = SmartHybridPDFPipeline()
-            pipeline.run_pipeline()
-        st.success("Batch Ingestion Complete!")
+try:
+    try:
+        from src.generation.guardrail import ContextGuardrail
+    except ImportError:
+        try:
+            from src.generation.guardrail import RelevanceGuardrail as ContextGuardrail
+        except ImportError:
+            try:
+                from src.generation.guardrail import Guardrail as ContextGuardrail
+            except ImportError:
+                from src.generation.guardrail import SLMGuardrail as ContextGuardrail
+except Exception as e:
+    pipeline_ready = False
+    pipeline_notice += f"Guardrail: {e} | "
 
-with tab2:
-    st.header("Metadata & Document Inspector")
-    md_files = list(PROCESSED_DIR.glob("*.md"))
-    if md_files:
-        selected_doc = st.selectbox("Select Processed Document", [f.stem for f in md_files])
-        
-        col1, col2 = st.columns(2)
-        with col1:
-            st.subheader("Extracted Markdown Text")
-            with open(PROCESSED_DIR / f"{selected_doc}.md", "r", encoding="utf-8") as f:
-                st.text_area("Markdown Output", f.read(), height=400)
-                
-        with col2:
-            st.subheader("Extracted Metadata Sidecar (.json)")
-            meta_path = PROCESSED_DIR / f"{selected_doc}_meta.json"
-            if meta_path.exists():
-                with open(meta_path, "r", encoding="utf-8") as f:
-                    st.json(json.load(f))
-            else:
-                st.warning("No metadata JSON found.")
-    else:
-        st.info("No processed documents found. Upload PDFs and run ingestion first.")
+try:
+    from src.generation.generator import GroundedAnswerGenerator
+except Exception as e:
+    pipeline_ready = False
+    pipeline_notice += f"Generator: {e} | "
 
-with tab3:
-    st.header("Chunk Quality Auditor")
-    chunks_file = PROCESSED_DIR / "all_chunks.json"
-    if chunks_file.exists():
-        with open(chunks_file, "r", encoding="utf-8") as f:
-            chunks = json.load(f)
-        st.metric("Total Generated Chunks", len(chunks))
-        st.dataframe(chunks)
-    else:
-        st.info("Run `python src/ingestion/chunker.py` to generate `all_chunks.json`.")
 
-with tab4:
-    st.header("⚡ Phase 2: Hybrid Vector & Keyword Search Engine")
-    
-    col_a, col_b = st.columns([1, 2])
-    
-    with col_a:
-        st.subheader("Index Management")
-        if st.button("🧠 Generate / Reload Vector Index"):
-            with st.spinner("Generating embeddings & building FAISS + BM25 index..."):
-                from src.retrieval.embedder import ProductionChunkEmbedder
-                embedder = ProductionChunkEmbedder()
-                if embedder.generate_embeddings():
-                    st.success("Vector & Keyword Index Successfully Built!")
-                else:
-                    st.error("Failed to generate embeddings.")
+@st.cache_resource
+def load_vector_store():
+    store = HybridVectorStore()
+    store.load_index()
+    return store
 
-    with col_b:
-        st.subheader("Live Hybrid Search Query")
-        query = st.text_input("Enter search query (e.g., 'income limit for OBC', 'required documents'):")
-        top_k = st.slider("Number of Top Chunks to Retrieve", min_value=1, max_value=5, value=3)
 
-        if query:
-            from src.retrieval.vector_store import HybridVectorStore
-            store = HybridVectorStore()
-            
-            if not store.is_ready:
-                st.warning("Please click 'Generate / Reload Vector Index' first!")
-            else:
-                start_time = time.time()
-                results = store.search_hybrid(query, top_k=top_k)
-                latency = (time.time() - start_time) * 1000
+@st.cache_resource
+def load_guardrail():
+    return ContextGuardrail()
 
-                st.success(f"Retrieved {len(results)} chunk(s) in {latency:.2f} ms")
 
-                for idx, res in enumerate(results, 1):
-                    with st.expander(f"Result #{idx} | Document: {res.get('source_doc')} | RRF Score: {res.get('rrf_score')}", expanded=True):
-                        st.markdown(f"**Section:** {res.get('section_title')}")
-                        st.markdown(f"```markdown\n{res.get('content')}\n```")
+vector_store = None
+guardrail = None
+
+if pipeline_ready:
+    try:
+        vector_store = load_vector_store()
+        guardrail = load_guardrail()
+    except Exception as e:
+        pipeline_ready = False
+        pipeline_notice = str(e)
+
+# --- Strict Monochrome (Black & White) Theme CSS ---
+is_dark = st.session_state["bw_theme"] == "dark"
+
+bg_main = "#0D0D0D" if is_dark else "#FFFFFF"
+bg_sidebar = "#171717" if is_dark else "#F7F7F8"
+bg_card = "#1A1A1A" if is_dark else "#F9F9F9"
+bg_hover = "#262626" if is_dark else "#EFEFEF"
+text_main = "#F5F5F5" if is_dark else "#0D0D0D"
+text_muted = "#A3A3A3" if is_dark else "#666666"
+border_col = "#2E2E2E" if is_dark else "#E5E5E5"
+btn_bg = "#FFFFFF" if is_dark else "#0D0D0D"
+btn_text = "#0D0D0D" if is_dark else "#FFFFFF"
+
+st.markdown(
+    f"""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    /* Hide default Streamlit chrome for a clean platform feel */
+    #MainMenu {{visibility: hidden;}}
+    footer {{visibility: hidden;}}
+    header[data-testid="stHeader"] {{
+        background: transparent;
+    }}
+
+    html, body, .stApp {{
+        background-color: {bg_main} !important;
+        color: {text_main} !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }}
+
+    section[data-testid="stSidebar"] {{
+        background-color: {bg_sidebar} !important;
+        border-right: 1px solid {border_col} !important;
+    }}
+
+    section[data-testid="stSidebar"] * {{
+        color: {text_main};
+    }}
+
+    /* Centered ChatGPT-like reading column */
+    .main-container {{
+        max-width: 820px;
+        margin: 0 auto;
+    }}
+
+    /* Minimal monochrome cards */
+    .mono-card {{
+        background-color: {bg_card};
+        border: 1px solid {border_col};
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 14px;
+    }}
+
+    .mono-pill {{
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid {border_col};
+        background-color: {bg_card};
+        color: {text_muted};
+        font-size: 0.78rem;
+        margin-right: 6px;
+    }}
+
+    /* Buttons */
+    .stButton > button {{
+        background-color: {bg_main} !important;
+        color: {text_main} !important;
+        border: 1px solid {border_col} !important;
+        border-radius: 10px !important;
+        font-weight: 500 !important;
+        transition: background-color 0.15s ease;
+    }}
+    .stButton > button:hover {{
+        background-color: {bg_hover} !important;
+        border-color: {text_muted} !important;
+    }}
+    section[data-testid="stSidebar"] p,
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3 {{
+        color: {text_main};
+    }}
+
+    .stButton > button[kind="primary"],
+    .stButton > button[kind="primary"] *,
+    button[data-testid="stBaseButton-primary"],
+    button[data-testid="stBaseButton-primary"] *,
+    section[data-testid="stSidebar"] .stButton > button[kind="primary"],
+    section[data-testid="stSidebar"] .stButton > button[kind="primary"] * {{
+        background-color: {btn_bg} !important;
+        color: {btn_text} !important;
+        border-color: {btn_bg} !important;
+    }}
+
+    /* Chat message styling */
+    .stChatMessage {{
+        background-color: transparent !important;
+        border-bottom: 1px solid {border_col} !important;
+        border-radius: 0px !important;
+        padding: 16px 8px !important;
+    }}
+
+    /* Inputs & selects */
+    .stTextInput input, .stNumberInput input, .stSelectbox div[data-baseweb="select"] > div {{
+        background-color: {bg_card} !important;
+        color: {text_main} !important;
+        border: 1px solid {border_col} !important;
+        border-radius: 10px !important;
+    }}
+
+    .muted-text {{
+        color: {text_muted};
+        font-size: 0.88rem;
+    }}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+
+def run_rag_query(query_text: str):
+    """Execute retrieval + guardrail + grounded generation."""
+    if pipeline_ready and vector_store and guardrail:
+        search_fn = getattr(vector_store, "search")
+        raw_chunks = search_fn(query_text, top_k=st.session_state["top_k"])
+
+        filter_fn = (
+            getattr(guardrail, "filter_chunks", None)
+            or getattr(guardrail, "filter_context", None)
+            or getattr(guardrail, "audit_chunks", None)
+        )
+        filtered_chunks = filter_fn(query_text, raw_chunks) if filter_fn else raw_chunks
+
+        active_key = st.session_state.get("groq_key") or os.environ.get("GROQ_API_KEY")
+        generator = GroundedAnswerGenerator(api_key=active_key)
+        result = generator.generate_answer(query_text, filtered_chunks)
+
+        return (
+            result.get("answer", "No response generated."),
+            result.get("citations", []),
+        )
+
+    # Graceful offline / unindexed fallback
+    return (
+        f"System is running in preview mode (index not loaded). "
+        f"Your query **'{query_text}'** will be evaluated against official circulars using your "
+        f"active profile ({st.session_state['social_category']}, {st.session_state['state_domicile']}, "
+        f"Income ₹{st.session_state['annual_income']:,}).",
+        [],
+    )
+
+from src.auth import render_auth_gate
+render_auth_gate()
+
+
+# --- Left Sidebar (ChatGPT-Style Navigation & History) ---
+with st.sidebar:
+    st.markdown("### 🎓 ScholarNav")
+    st.markdown("<div class='muted-text'>Scholarship & Scheme Assistant</div>", unsafe_allow_html=True)
+    st.markdown("")
+
+    if st.button("＋ New Chat", type="primary", use_container_width=True):
+        new_id = f"Chat {len(st.session_state['conversations']) + 1}"
+        st.session_state["conversations"][new_id] = []
+        st.session_state["active_chat"] = new_id
+        st.session_state["active_tab"] = "Chat Assistant"
+        st.rerun()
+
+    st.markdown("---")
+    st.markdown("**Platform**")
+
+    nav_items = [
+        ("Chat Assistant", "💬  Chat Assistant"),
+        ("Scheme Directory", "🗂️  Scheme Directory"),
+        ("Application Tracker", "📋  Application Tracker"),
+        ("Settings & Profile", "⚙️  Settings & Profile"),
+    ]
+
+    for tab_key, tab_label in nav_items:
+        is_active = st.session_state["active_tab"] == tab_key
+        if st.button(
+            tab_label,
+            key=f"nav_{tab_key}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["active_tab"] = tab_key
+            st.rerun()
+
+    st.markdown("---")
+    st.markdown("**Recent Chats**")
+    for chat_name in list(st.session_state["conversations"].keys())[::-1]:
+        prefix = "▸ " if chat_name == st.session_state["active_chat"] else ""
+        if st.button(f"{prefix}{chat_name}", key=f"hist_{chat_name}", use_container_width=True):
+            st.session_state["active_chat"] = chat_name
+            st.session_state["active_tab"] = "Chat Assistant"
+            st.rerun()
+
+    st.markdown("---")
+    st.markdown(f"**{st.session_state['user_name']}**")
+    st.markdown(
+        f"<div class='muted-text'>{st.session_state['social_category']} · {st.session_state['state_domicile']}</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("")
+    if st.button("Log Out", key="logout_btn", use_container_width=True):
+        st.session_state["authenticated"] = False
+        st.rerun()
+
+
+# ==============================================================================
+# TAB 1: CHAT ASSISTANT (ChatGPT-Style Centered Monochrome Workspace)
+# ==============================================================================
+if st.session_state["active_tab"] == "Chat Assistant":
+    active_chat = st.session_state["active_chat"]
+    messages = st.session_state["conversations"][active_chat]
+
+    # Top minimal profile bar
+    st.markdown(
+        f"""
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid {border_col}; margin-bottom:16px;">
+            <div>
+                <span style="font-weight:600; font-size:1.05rem;">{active_chat}</span>
+            </div>
+            <div>
+                <span class="mono-pill">{st.session_state['state_domicile']}</span>
+                <span class="mono-pill">{st.session_state['social_category']}</span>
+                <span class="mono-pill">Income ≤ ₹{st.session_state['annual_income']:,}</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if not pipeline_ready and pipeline_notice:
+        st.caption(f"Notice: {pipeline_notice}")
+
+    # Empty state (ChatGPT centered welcome)
+    if not messages and not st.session_state.get("pending_prompt"):
+        st.markdown("<div style='height: 48px;'></div>", unsafe_allow_html=True)
+        st.markdown("<h2 style='text-align:center; font-weight:600;'>What scholarship can I help you check?</h2>", unsafe_allow_html=True)
+        st.markdown(
+            "<p style='text-align:center;' class='muted-text'>Answers are grounded in official government circulars with section-level citations.</p>",
+            unsafe_allow_html=True,
+        )
+        st.markdown("")
+
+        c1, c2 = st.columns(2)
+        c3, c4 = st.columns(2)
+
+        starters = [
+            (c1, "What is the family income limit for the National Overseas Scholarship?"),
+            (c2, "What is the monthly stipend and summer grant for INSPIRE SHE?"),
+            (c3, "What are the HRA and contingency allowances under ICCR?"),
+            (c4, "Which documents are required for scholarship income verification?"),
+        ]
+        for col, q_text in starters:
+            if col.button(q_text, use_container_width=True):
+                st.session_state["pending_prompt"] = q_text
+                st.rerun()
+
+    # Render conversation messages
+    for msg in messages:
+        with chat_message(msg["role"]):
+            st.write(msg["content"])
+            if msg.get("citations"):
+                with st.expander("View Official Sources"):
+                    for cite in msg["citations"]:
+                        st.markdown(f"- **{cite.get('doc', 'Circular')}** — {cite.get('section', 'Section')}")
+
+    # Handle input
+    user_input = chat_input("Message ScholarNav...")
+    active_query = st.session_state.pop("pending_prompt", None) or user_input
+
+    if active_query:
+        messages.append({"role": "user", "content": active_query})
+        with chat_message("user"):
+            st.write(active_query)
+
+        with chat_message("assistant"):
+            with st.spinner("Searching official circulars..."):
+                answer_text, citations = run_rag_query(active_query)
+            st.write(answer_text)
+            if citations:
+                with st.expander("View Official Sources"):
+                    for cite in citations:
+                        st.markdown(f"- **{cite.get('doc', 'Circular')}** — {cite.get('section', 'Section')}")
+
+        messages.append({"role": "assistant", "content": answer_text, "citations": citations})
+        st.rerun()
+
+
+# ==============================================================================
+# TAB 2: SCHEME DIRECTORY
+# ==============================================================================
+elif st.session_state["active_tab"] == "Scheme Directory":
+    st.markdown("## Scheme Directory")
+    st.markdown("<div class='muted-text'>Browse indexed government scholarships and ask the assistant directly.</div>", unsafe_allow_html=True)
+    st.markdown("")
+
+    search_term = st.text_input("Search schemes by name or ministry", placeholder="e.g., INSPIRE, Overseas, ICCR...")
+
+    schemes = [
+        {
+            "name": "National Overseas Scholarship (NOS)",
+            "ministry": "Ministry of Social Justice & Empowerment",
+            "benefit": "Full Tuition + US $15,400 / year living allowance",
+            "eligibility": "SC / Landless Agricultural Laborers · Family income ≤ ₹8,00,000",
+            "query": "Explain the complete eligibility and allowances for National Overseas Scholarship.",
+        },
+        {
+            "name": "INSPIRE SHE Scholarship",
+            "ministry": "Department of Science & Technology (DST)",
+            "benefit": "₹80,000 / year (₹60,000 stipend + ₹20,000 summer project)",
+            "eligibility": "Top 1% in Class 12 Board · Natural & Basic Sciences (UG/PG)",
+            "query": "What are the eligibility rules and stipend details for INSPIRE SHE?",
+        },
+        {
+            "name": "ICCR General Scholarship Scheme",
+            "ministry": "Indian Council for Cultural Relations",
+            "benefit": "Tuition Waiver + Monthly Stipend + HRA + Contingency",
+            "eligibility": "Undergraduate, Postgraduate, and Ph.D. programs",
+            "query": "What allowances and accommodation rules apply to ICCR scholarships?",
+        },
+    ]
+
+    filtered = [
+        s for s in schemes
+        if not search_term or search_term.lower() in s["name"].lower() or search_term.lower() in s["ministry"].lower()
+    ]
+
+    for idx, s in enumerate(filtered):
+        st.markdown(
+            f"""
+            <div class="mono-card">
+                <div style="font-size:1.05rem; font-weight:600; margin-bottom:4px;">{s['name']}</div>
+                <div class="muted-text" style="margin-bottom:10px;">{s['ministry']}</div>
+                <div style="font-size:0.9rem; margin-bottom:4px;"><b>Benefit:</b> {s['benefit']}</div>
+                <div style="font-size:0.9rem;"><b>Criteria:</b> {s['eligibility']}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        col_a, col_b, _ = st.columns([1.5, 1.5, 4])
+        if col_a.button("Ask AI about this", key=f"ask_dir_{idx}", use_container_width=True):
+            st.session_state["pending_prompt"] = s["query"]
+            st.session_state["active_tab"] = "Chat Assistant"
+            st.rerun()
+        if col_b.button("Save to Tracker", key=f"save_dir_{idx}", use_container_width=True):
+            existing = [item["scheme"] for item in st.session_state["tracker_items"]]
+            if s["name"] not in existing:
+                st.session_state["tracker_items"].append(
+                    {"scheme": s["name"], "status": "Saved", "grant": s["benefit"]}
+                )
+                st.toast(f"Saved {s['name']} to Application Tracker.")
+
+
+# ==============================================================================
+# TAB 3: APPLICATION TRACKER
+# ==============================================================================
+elif st.session_state["active_tab"] == "Application Tracker":
+    st.markdown("## Application Tracker")
+    st.markdown("<div class='muted-text'>Track your scholarship applications across stages.</div>", unsafe_allow_html=True)
+    st.markdown("")
+
+    statuses = ["Saved", "Documents Ready", "Submitted", "Approved"]
+    cols = st.columns(4)
+
+    for col, status in zip(cols, statuses):
+        with col:
+            st.markdown(f"**{status}**")
+            st.markdown("---")
+            items = [item for item in st.session_state["tracker_items"] if item["status"] == status]
+            if not items:
+                st.markdown("<div class='muted-text'>No items</div>", unsafe_allow_html=True)
+            for idx, item in enumerate(items):
+                st.markdown(
+                    f"""
+                    <div class="mono-card" style="padding:12px 14px;">
+                        <div style="font-weight:600; font-size:0.88rem; margin-bottom:4px;">{item['scheme']}</div>
+                        <div class="muted-text" style="font-size:0.78rem;">{item['grant']}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                next_idx = statuses.index(status) + 1
+                if next_idx < len(statuses):
+                    if st.button(f"Move to {statuses[next_idx]}", key=f"mv_{status}_{idx}", use_container_width=True):
+                        item["status"] = statuses[next_idx]
+                        st.rerun()
+
+
+# ==============================================================================
+# TAB 4: SETTINGS & PROFILE
+# ==============================================================================
+elif st.session_state["active_tab"] == "Settings & Profile":
+    st.markdown("## Settings & Profile")
+    st.markdown("<div class='muted-text'>Manage your appearance, applicant demographics, and API configuration.</div>", unsafe_allow_html=True)
+    st.markdown("")
+
+    s_tab1, s_tab2, s_tab3 = st.tabs(["Applicant Profile", "Appearance", "API & System"])
+
+    with s_tab1:
+        with st.form("profile_form"):
+            name_val = st.text_input("Full Name", value=st.session_state["user_name"])
+            email_val = st.text_input("Email Address", value=st.session_state["user_email"])
+            state_val = st.selectbox(
+                "State of Domicile",
+                ["All India", "Maharashtra", "Delhi", "Karnataka", "Uttar Pradesh", "Tamil Nadu", "Other"],
+                index=["All India", "Maharashtra", "Delhi", "Karnataka", "Uttar Pradesh", "Tamil Nadu", "Other"].index(
+                    st.session_state["state_domicile"]
+                ),
+            )
+            cat_options = ["All Categories", "Scheduled Caste (SC)", "Scheduled Tribe (ST)", "OBC", "EWS", "General"]
+            cat_val = st.selectbox(
+                "Social Category",
+                cat_options,
+                index=cat_options.index(st.session_state["social_category"]),
+            )
+            inc_val = st.number_input(
+                "Annual Family Income (₹)",
+                min_value=0,
+                max_value=5000000,
+                value=st.session_state["annual_income"],
+                step=50000,
+            )
+            deg_options = ["All Levels", "Undergraduate (UG)", "Postgraduate (PG)", "Ph.D. / Doctorate", "Research Internship"]
+            deg_val = st.selectbox(
+                "Education Level",
+                deg_options,
+                index=deg_options.index(st.session_state["education_level"]),
+            )
+
+            if st.form_submit_button("Save Profile", type="primary"):
+                st.session_state["user_name"] = name_val
+                st.session_state["user_email"] = email_val
+                st.session_state["state_domicile"] = state_val
+                st.session_state["social_category"] = cat_val
+                st.session_state["annual_income"] = inc_val
+                st.session_state["education_level"] = deg_val
+                st.success("Profile saved.")
+
+    with s_tab2:
+        st.markdown("**Theme Mode**")
+        theme_choice = st.radio(
+            "Select Interface Theme",
+            ["Dark (Black)", "Light (White)"],
+            index=0 if st.session_state["bw_theme"] == "dark" else 1,
+            horizontal=True,
+        )
+        desired = "dark" if theme_choice == "Dark (Black)" else "light"
+        if desired != st.session_state["bw_theme"]:
+            st.session_state["bw_theme"] = desired
+            st.rerun()
+
+    with s_tab3:
+        key_input = st.text_input(
+            "Groq API Key",
+            type="password",
+            value=st.session_state["groq_key"],
+            placeholder="gsk_...",
+        )
+        top_k_val = st.slider("Retrieved Passages (Top-K)", min_value=2, max_value=10, value=st.session_state["top_k"])
+
+        col_save, col_clear = st.columns(2)
+        if col_save.button("Save System Settings", type="primary", use_container_width=True):
+            st.session_state["groq_key"] = key_input
+            st.session_state["top_k"] = top_k_val
+            st.success("Settings updated.")
+        if col_clear.button("Clear All Chats", use_container_width=True):
+            st.session_state["conversations"] = {"Current Session": []}
+            st.session_state["active_chat"] = "Current Session"
+            st.success("Chat history cleared.")
