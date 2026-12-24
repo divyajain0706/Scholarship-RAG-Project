@@ -1,0 +1,617 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_standard" name="shell-type"><title>ScholarNav - National Scholarship &amp; Scheme Navigator</title><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-container-highest": "#363248",
+          "on-primary-fixed-variant": "#553a73",
+          "secondary-fixed": "#ffd6f8",
+          "tertiary-fixed": "#dfe0ff",
+          "on-secondary-container": "#dfa6d9",
+          "tertiary-container": "#aeb2de",
+          "on-tertiary": "#292e52",
+          "on-primary-fixed": "#280c44",
+          "primary": "#e2c5ff",
+          "secondary-fixed-dim": "#eeb4e8",
+          "surface-bright": "#3b364c",
+          "on-tertiary-fixed": "#13183b",
+          "surface-container-lowest": "#0f0b1f",
+          "on-primary-container": "#553a73",
+          "surface": "#141024",
+          "error": "#ffb4ab",
+          "on-secondary": "#4a204a",
+          "on-primary": "#3e235b",
+          "on-error-container": "#ffdad6",
+          "inverse-surface": "#e7defb",
+          "surface-container-low": "#1d192d",
+          "background": "#141024",
+          "on-background": "#e7defb",
+          "inverse-primary": "#6e528c",
+          "on-tertiary-container": "#3f4469",
+          "error-container": "#93000a",
+          "secondary-container": "#663964",
+          "surface-tint": "#dab9fb",
+          "on-error": "#690005",
+          "primary-container": "#c8a8e9",
+          "tertiary": "#cacdfb",
+          "primary-fixed": "#efdbff",
+          "on-secondary-fixed-variant": "#633762",
+          "surface-dim": "#141024",
+          "surface-container": "#211d31",
+          "tertiary-fixed-dim": "#bfc3f0",
+          "surface-container-high": "#2b273c",
+          "outline": "#968e99",
+          "outline-variant": "#4a454e",
+          "primary-fixed-dim": "#dab9fb",
+          "surface-variant": "#363248",
+          "on-tertiary-fixed-variant": "#3f4469",
+          "secondary": "#eeb4e8",
+          "inverse-on-surface": "#322d43",
+          "on-secondary-fixed": "#320934",
+          "on-surface-variant": "#ccc4cf",
+          "on-surface": "#e7defb",
+          "pastel-pearl": "#F4E7F8",
+          "pastel-creme": "#F2DDDC",
+          "pastel-peach": "#F6BCBA",
+          "pastel-orchid": "#E3AADD",
+          "pastel-lavender": "#C8A8E9",
+          "pastel-periwinkle": "#C3C7F4"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-lg": "1.5rem",
+          "space-xl": "2.5rem",
+          "gutter-mobile": "0.75rem",
+          "space-xs": "0.25rem",
+          "margin-mobile": "1rem",
+          "space-sm": "0.5rem",
+          "margin": "2rem",
+          "gutter": "1.25rem",
+          "space-md": "1rem",
+          "space-2xl": "3rem"
+        },
+        "fontFamily": {
+          "body-md": ["Plus Jakarta Sans"],
+          "display-lg-mobile": ["Plus Jakarta Sans"],
+          "label-md": ["Plus Jakarta Sans"],
+          "headline-lg": ["Plus Jakarta Sans"],
+          "label-sm": ["Plus Jakarta Sans"],
+          "body-lg": ["Plus Jakarta Sans"],
+          "headline-sm": ["Plus Jakarta Sans"],
+          "title-md": ["Plus Jakarta Sans"],
+          "body-sm": ["Plus Jakarta Sans"],
+          "headline-lg-mobile": ["Plus Jakarta Sans"],
+          "headline-md": ["Plus Jakarta Sans"],
+          "display-lg": ["Plus Jakarta Sans"],
+          "label-lg": ["Plus Jakarta Sans"],
+          "label-caps": ["Plus Jakarta Sans"]
+        },
+        "fontSize": {
+          "body-md": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+          "display-lg-mobile": ["34px", {"lineHeight": "42px", "fontWeight": "800"}],
+          "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+          "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "700"}],
+          "body-lg": ["16px", {"lineHeight": "26px", "fontWeight": "400"}],
+          "headline-sm": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+          "title-md": ["18px", {"lineHeight": "26px", "fontWeight": "600"}],
+          "body-sm": ["12px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "headline-lg-mobile": ["26px", {"lineHeight": "34px", "fontWeight": "700"}],
+          "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+          "display-lg": ["48px", {"lineHeight": "56px", "fontWeight": "800"}],
+          "label-lg": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+          "label-caps": ["11px", {"lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700"}]
+        }
+      }
+    }
+  }
+</script></head><body class="bg-[#141024] font-body-md text-body-md text-[#e7defb] antialiased min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 bg-[#141024]/90 backdrop-blur-xl border-b border-[#C8A8E9]/25 shadow-[0_8px_32px_-4px_rgba(15,11,31,0.8)]"><div class="h-16 w-full max-w-[1360px] mx-auto px-gutter flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="ScholarNav Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-fgDc7BYRokRtHY96dAXJJv910WfMbRjS7Z6SLQNv3ELp5zUskMpE2pIE4fOZ5mHRjJSS5a9o8yTmaioLO1MwM4Mgr5eJ10UgC_HiG6T3y578F6XMBz3G8r9BtugKQPKylk7pUKY4sslNYb7UiL9KdsRPo7JmHHx_0qFNY3iNelbj5pJOL1VpO4lLYozaSpQoLneLjre6hopXWwasLQkqh3XjfT-ud5x7SMJZAB0"><span class="font-headline-sm text-headline-sm text-[#F4E7F8] tracking-tight font-bold">ScholarNav</span></div><div class="hidden lg:flex items-center gap-space-xs px-2.5 py-1 rounded-full bg-[#1d192d] border border-[#C8A8E9]/35 text-[#C3C7F4]"><span class="w-1.5 h-1.5 rounded-full bg-[#C8A8E9]"></span><span class="font-label-caps text-label-caps tracking-wider text-[11px]">500+ Official Portals</span></div></div><nav class="hidden xl:flex items-center gap-space-xs"><a class="px-3.5 py-2 rounded-xl text-[#ccc4cf] hover:text-[#F4E7F8] hover:bg-[#231e38] transition-colors font-label-md text-label-md" data-path="ai-advisor-workspace" href="#">AI Advisor / Workspace</a><a class="px-3.5 py-2 rounded-xl text-[#ccc4cf] hover:text-[#F4E7F8] hover:bg-[#231e38] transition-colors font-label-md text-label-md" data-path="scholarship-explorer" href="#">Scholarship Explorer</a><a aria-current="page" class="px-3.5 py-2 transition-colors font-label-md bg-[#2b273c] text-[#F4E7F8] border border-[#C8A8E9]/60 rounded-xl shadow-[0_0_16px_rgba(200,168,233,0.35)]" data-path="student-tracker" href="#">Student Tracker</a><a class="px-3.5 py-2 rounded-xl text-[#ccc4cf] hover:text-[#F4E7F8] hover:bg-[#231e38] transition-colors font-label-md text-label-md" data-path="circular-citations" href="#">Circular Citations</a></nav><div class="flex items-center gap-space-md"><div class="hidden md:flex items-center w-64 px-3 py-1.5 rounded-xl bg-[#0f0b1f]/90 border border-[#C8A8E9]/30 text-[#ccc4cf] shadow-inner"><span class="material-symbols-outlined text-[#C8A8E9] text-[18px] mr-2">search</span><span class="font-body-sm text-body-sm text-[#968e99] flex-1">Search schemes...</span><span class="px-1.5 py-0.5 rounded bg-[#2b273c] text-[#C3C7F4] font-label-caps text-label-caps text-[10px]">⌘K</span></div><div class="relative flex items-center cursor-pointer group"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-[#C8A8E9]/60" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU69dHgIwRP8p1-HIqBZDf6JftFI3OR6-WJg8Wba_tZkvswHj-wC5usbPuWrBpZrrq9bCD1uCR0XRDq7a-p0ieDfa5WKV6sBDQZ7H9NAH-fadz21w3IJS1k14vyL9dCeFkMYn2Jnqab1_nJ5vYG8l4taPoDmL9X5o2vqrA9A6WHXI0wKiaN0eipP6VRHW3lsa9Zq6oCnHMlEXcuMTGIXGVy4fFtpuWcfq8gzu9tiE"><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#E3AADD] ring-2 ring-[#141024]"></span></div></div></div></header><main class="w-full pt-16 flex-1 bg-[#141024]"><div class="flex flex-col w-full">
+<div class="w-full max-w-[1360px] mx-auto px-gutter py-space-xl flex flex-col gap-space-xl">
+<!-- Breadcrumb & Status Ribbon -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm text-[#ccc4cf] font-label-md text-label-md">
+<a class="hover:text-[#F4E7F8] transition-colors flex items-center gap-1 text-[#C3C7F4]" href="#">
+<span class="material-symbols-outlined text-[16px]">school</span>
+<span>ScholarNav Portal</span>
+</a>
+<span class="text-[#968e99]/60">/</span>
+<span class="text-[#ccc4cf] font-medium">Student Dashboard</span>
+<span class="text-[#968e99]/60">/</span>
+<span class="text-[#F4E7F8] font-semibold">Scholarship Lifecycle Monitor</span>
+</div>
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-[#1d192d] border border-[#C8A8E9]/40 text-[#C3C7F4] text-xs shadow-sm">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E3AADD] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#E3AADD]"></span>
+</span>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-[#C3C7F4]">DigiLocker &amp; PFMS Sync: Active</span>
+</div>
+</div>
+<!-- 1. Top Student Profile Banner Card -->
+<section class="relative w-full rounded-2xl bg-[#1d192d] border border-[#C8A8E9]/40 shadow-xl overflow-hidden p-6 md:p-8">
+<!-- Ambient Glow Behind Avatar -->
+<div class="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-[#C8A8E9]/20 blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-24 right-10 w-96 h-96 rounded-full bg-[#C3C7F4]/15 blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-space-xl">
+<!-- Left Side: Avatar + Personal Meta -->
+<div class="flex flex-col sm:flex-row items-start sm:items-center gap-space-lg">
+<div class="relative group">
+<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shadow-2xl bg-[#0f0b1f] border border-[#C8A8E9]/50 shrink-0">
+<img alt="Ananya Sharma - ScholarNav Scholar Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU69dHgIwRP8p1-HIqBZDf6JftFI3OR6-WJg8Wba_tZkvswHj-wC5usbPuWrBpZrrq9bCD1uCR0XRDq7a-p0ieDfa5WKV6sBDQZ7H9NAH-fadz21w3IJS1k14vyL9dCeFkMYn2Jnqab1_nJ5vYG8l4taPoDmL9X5o2vqrA9A6WHXI0wKiaN0eipP6VRHW3lsa9Zq6oCnHMlEXcuMTGIXGVy4fFtpuWcfq8gzu9tiE">
+</div>
+<!-- Online Verified Badge -->
+<div class="absolute -bottom-1.5 -right-1.5 flex items-center gap-1 bg-[#141024] border border-[#F6BCBA]/60 px-2.5 py-0.5 rounded-full shadow-lg" title="UIDAI &amp; DigiLocker e-KYC Authenticated">
+<span class="material-symbols-outlined text-[14px] text-[#F6BCBA]" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span class="font-label-caps text-label-caps text-[#F6BCBA] text-[10px]">KYC OK</span>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<h1 class="font-headline-md text-headline-md sm:font-headline-lg sm:text-headline-lg text-[#F4E7F8] tracking-tight leading-none font-bold">
+                Ananya Sharma
+              </h1>
+<span class="px-2.5 py-0.5 rounded-md bg-[#231e38] border border-[#C8A8E9]/50 text-[#C8A8E9] text-xs font-label-caps font-semibold">
+                NSP ID: IND-2024-884920
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-[#ccc4cf] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-[#C3C7F4]">apartment</span>
+<span>B.Sc Physics (1st Year) • Mumbai University • Kalina Campus</span>
+</p>
+<!-- Demographic Summary Tags -->
+<div class="flex flex-wrap gap-2 pt-1">
+<span class="px-3 py-1 rounded-full bg-[#141024] border border-[#C3C7F4]/60 text-[#C3C7F4] text-xs font-label-caps tracking-wide uppercase flex items-center gap-1 shadow-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#C3C7F4]"></span>
+                SC Category
+              </span>
+<span class="px-3 py-1 rounded-full bg-[#141024] border border-[#E3AADD]/60 text-[#E3AADD] text-xs font-label-caps tracking-wide uppercase flex items-center gap-1 shadow-sm font-semibold">
+<span class="material-symbols-outlined text-[13px] text-[#E3AADD]">location_on</span>
+                Maharashtra Domicile
+              </span>
+<span class="px-3 py-1 rounded-full bg-[#231e38] border border-[#F6BCBA]/40 text-[#F2DDDC] text-xs font-label-caps tracking-wide shadow-sm font-medium">
+                ₹2.5L Annual Family Income
+              </span>
+<span class="px-3 py-1 rounded-full bg-[#231e38] border border-[#C8A8E9]/35 text-[#C8A8E9] text-xs font-label-caps tracking-wide flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-[#C8A8E9]">verified_user</span>
+                DigiLocker Seeding: Yes
+              </span>
+</div>
+</div>
+</div>
+<!-- Right Side: Metrics & Action Buttons -->
+<div class="w-full xl:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-4 xl:gap-6 bg-[#231e38]/90 border border-[#C8A8E9]/30 p-4 rounded-xl shadow-inner">
+<div class="grid grid-cols-3 gap-4 sm:gap-6 px-1">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-[#968e99] uppercase tracking-wider">Active Apps</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-headline-md text-headline-md text-[#F4E7F8] font-bold">4</span>
+<span class="text-xs text-[#C8A8E9] font-medium">portal</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-[#968e99] uppercase tracking-wider">Potential Grant</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-headline-md text-headline-md text-[#F4E7F8] font-bold">₹2,10,000</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-[#968e99] uppercase tracking-wider">Verified Docs</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-headline-md text-headline-md text-[#F4E7F8] font-bold">8</span>
+<span class="text-xs text-[#C8A8E9] font-medium">/ 8</span>
+</div>
+</div>
+</div>
+<div class="flex sm:flex-col justify-end gap-2 pt-2 sm:pt-0">
+<button class="w-full px-4 py-2.5 rounded-xl bg-[#E3AADD] hover:bg-[#F4E7F8] text-[#141024] font-label-md text-label-md flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 font-bold">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+<span>Edit Profile &amp; Docs</span>
+</button>
+<button class="w-full px-4 py-2 rounded-xl bg-[#2b273c] hover:bg-[#363248] border border-[#C8A8E9]/60 text-[#C3C7F4] font-label-md text-label-md flex items-center justify-center gap-2 transition-all font-semibold">
+<span class="material-symbols-outlined text-[16px] text-[#C8A8E9]">history_edu</span>
+<span>Download Biodata</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Application Kanban Board -->
+<section class="flex flex-col gap-4">
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
+<div>
+<h2 class="font-title-md text-title-md text-[#F4E7F8] flex items-center gap-2 font-bold">
+<span class="material-symbols-outlined text-[#C8A8E9]">view_kanban</span>
+            Multi-Portal Application Pipeline
+          </h2>
+<p class="font-body-sm text-body-sm text-[#ccc4cf]">Live telemetry directly synced across National Scholarship Portal (NSP), MahaDBT, and Departmental Portals.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs font-label-caps text-[#968e99] uppercase">Filter Board:</span>
+<span class="px-2.5 py-1 rounded-full bg-[#2b273c] border border-[#C8A8E9]/60 text-xs text-[#F4E7F8] font-label-md font-semibold">All Schemes (4)</span>
+<span class="px-2.5 py-1 rounded-full bg-[#1d192d] border border-[#C8A8E9]/30 text-xs text-[#ccc4cf] hover:text-[#F4E7F8] cursor-pointer font-label-md">Central Only</span>
+<span class="px-2.5 py-1 rounded-full bg-[#1d192d] border border-[#C8A8E9]/30 text-xs text-[#ccc4cf] hover:text-[#F4E7F8] cursor-pointer font-label-md">State Only</span>
+</div>
+</div>
+<!-- 4-Column Board Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md items-start">
+<!-- COLUMN 1: Saved Schemes (2) -->
+<div class="flex flex-col rounded-xl bg-[#1d192d] border border-[#C3C7F4]/30 shadow-lg p-4 min-h-[540px]">
+<!-- Column Header -->
+<div class="flex items-center justify-between pb-3 mb-3 border-b border-[#C8A8E9]/20">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#C3C7F4]"></span>
+<h3 class="font-title-md text-title-md text-[#F4E7F8] font-semibold">Saved Schemes</h3>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-[#231e38] border border-[#C3C7F4]/50 text-[#C3C7F4] text-xs font-label-caps font-bold">
+              2
+            </span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Card A: KVPY Fellowship -->
+<div class="group relative rounded-xl bg-[#231e38] border border-[#C8A8E9]/30 hover:border-[#C8A8E9]/70 p-4 flex flex-col gap-3 transition-all hover:shadow-xl shadow-sm">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded-full bg-[#141024] border border-[#F6BCBA]/50 text-[#F6BCBA] text-[11px] font-label-caps uppercase font-bold tracking-wider">
+                  Merit Track
+                </span>
+<span class="text-xs text-[#F2DDDC] flex items-center gap-1" title="Application Closes Soon">
+<span class="material-symbols-outlined text-[14px] text-[#F6BCBA]">schedule</span>
+                  18 Days left
+                </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[17px] text-[#F4E7F8] font-semibold leading-snug group-hover:text-white transition-colors">
+                  KVPY Fellowship - IISc
+                </h4>
+<p class="font-body-sm text-body-sm text-[#ccc4cf] text-[13px] mt-0.5">
+                  Dept of Science and Technology • Research Aptitude
+                </p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<div>
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Entitlement</span>
+<span class="font-title-md text-title-md text-[#F4E7F8] font-bold">₹84,000 / yr</span>
+</div>
+<div class="text-right">
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Contingency</span>
+<span class="text-xs text-[#C8A8E9] font-medium">+ ₹28,000 / yr</span>
+</div>
+</div>
+<div class="pt-2 flex flex-col gap-2">
+<button class="w-full py-2 rounded-lg bg-[#C8A8E9] hover:bg-[#F4E7F8] text-[#141024] font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors shadow font-bold">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span>Start Application</span>
+</button>
+<div class="flex items-center justify-between text-[11px] text-[#968e99] px-1">
+<span>Match Probability</span>
+<span class="text-[#C3C7F4] font-bold">94% Eligible</span>
+</div>
+</div>
+</div>
+<!-- Card B: Tata Trust Grant -->
+<div class="group relative rounded-xl bg-[#231e38] border border-[#C8A8E9]/30 hover:border-[#C8A8E9]/70 p-4 flex flex-col gap-3 transition-all hover:shadow-xl shadow-sm">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded-full bg-[#141024] border border-[#E3AADD]/50 text-[#E3AADD] text-[11px] font-label-caps uppercase font-bold tracking-wider">
+                  Private Trust
+                </span>
+<span class="text-xs text-[#ccc4cf] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-[#E3AADD]">bookmark</span>
+                  Saved Nov 04
+                </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[17px] text-[#F4E7F8] font-semibold leading-snug group-hover:text-white transition-colors">
+                  Tata Trust Higher Education Grant
+                </h4>
+<p class="font-body-sm text-body-sm text-[#ccc4cf] text-[13px] mt-0.5">
+                  Sir Dorabji Tata Trust • STEM Undergraduate Stream
+                </p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<div>
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Grant Value</span>
+<span class="font-title-md text-title-md text-[#F4E7F8] font-bold">₹50,000 / yr</span>
+</div>
+<div class="text-right">
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Tenure</span>
+<span class="text-xs text-[#C8A8E9] font-medium">Renewable 3 Yrs</span>
+</div>
+</div>
+<div class="pt-2 flex flex-col gap-2">
+<button class="w-full py-2 rounded-lg bg-[#141024] hover:bg-[#2b273c] border border-[#C8A8E9]/40 text-[#C3C7F4] font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors font-semibold">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span>Review Requirements</span>
+</button>
+<div class="flex items-center justify-between text-[11px] text-[#968e99] px-1">
+<span>Recommendation</span>
+<span class="text-[#F6BCBA] font-semibold">Ready for submission</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN 2: Documents Uploaded (1) -->
+<div class="flex flex-col rounded-xl bg-[#1d192d] border border-[#C8A8E9]/35 shadow-lg p-4 min-h-[540px]">
+<!-- Column Header -->
+<div class="flex items-center justify-between pb-3 mb-3 border-b border-[#C8A8E9]/20">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#C8A8E9]"></span>
+<h3 class="font-title-md text-title-md text-[#F4E7F8] font-semibold">Docs Uploaded</h3>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-[#231e38] border border-[#C8A8E9]/50 text-[#C8A8E9] text-xs font-label-caps font-bold">
+              1
+            </span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Card: Central Sector Scheme -->
+<div class="group relative rounded-xl bg-[#231e38] border border-[#C8A8E9]/30 hover:border-[#C8A8E9]/70 p-4 flex flex-col gap-3 shadow-sm hover:shadow-xl transition-all">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded-full bg-[#141024] border border-[#C3C7F4]/50 text-[#C3C7F4] text-[11px] font-label-caps uppercase font-bold tracking-wider">
+                  NSP Portal Central
+                </span>
+<span class="text-xs text-[#F2DDDC] font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-[#C3C7F4]">check_circle</span>
+                  Docs Ready
+                </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[17px] text-[#F4E7F8] font-semibold leading-snug">
+                  Central Sector Scheme of Higher Education
+                </h4>
+<p class="font-body-sm text-body-sm text-[#ccc4cf] text-[13px] mt-0.5">
+                  Ministry of Education (DoHE) • Top 20th Percentile
+                </p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<div>
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Scholarship</span>
+<span class="font-title-md text-title-md text-[#F4E7F8] font-bold">₹20,000 / yr</span>
+</div>
+<div class="text-right">
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Mode</span>
+<span class="text-xs text-[#C8A8E9] font-medium">DBT Direct Transfer</span>
+</div>
+</div>
+<!-- Progress Checklist Metric -->
+<div class="bg-[#141024]/80 border border-[#C8A8E9]/25 rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between text-xs">
+<span class="font-label-caps text-label-caps text-[#F4E7F8] font-semibold">Document Checklist</span>
+<span class="text-[#C8A8E9] font-bold">100% Complete</span>
+</div>
+<!-- Custom Progress Bar -->
+<div class="w-full h-2 rounded-full bg-[#0f0b1f] overflow-hidden">
+<div class="h-full bg-gradient-to-r from-[#C3C7F4] to-[#C8A8E9] rounded-full" style="width: 100%;"></div>
+</div>
+<div class="flex flex-col gap-1.5 pt-1 text-[11px] text-[#ccc4cf]">
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1 text-[#F4E7F8]">
+<span class="material-symbols-outlined text-[13px] text-[#C3C7F4]">task_alt</span> Aadhaar Card
+                    </span>
+<span class="text-[#C8A8E9] font-medium">DigiLocker Verified</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1 text-[#F4E7F8]">
+<span class="material-symbols-outlined text-[13px] text-[#C3C7F4]">task_alt</span> 12th Board Marksheet
+                    </span>
+<span class="text-[#C8A8E9] font-medium">CBSE Direct Pull</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1 text-[#F4E7F8]">
+<span class="material-symbols-outlined text-[13px] text-[#C3C7F4]">task_alt</span> Income Certificate
+                    </span>
+<span class="text-[#C8A8E9] font-medium">Tehsildar Certified</span>
+</div>
+</div>
+</div>
+<!-- Status Action Notice -->
+<div class="p-2.5 rounded-lg bg-[#141024] border border-[#C8A8E9]/30 flex items-center justify-between text-xs">
+<span class="font-label-caps text-[#968e99] font-semibold uppercase tracking-wider text-[10px]">Current Status:</span>
+<span class="text-[#F2DDDC] font-medium">Ready for Institute Verification</span>
+</div>
+<button class="w-full py-2 rounded-lg bg-[#2b273c] hover:bg-[#363248] border border-[#C8A8E9]/40 text-[#F4E7F8] font-label-md text-label-md flex items-center justify-center gap-1 transition-colors font-medium">
+<span class="material-symbols-outlined text-[16px] text-[#C8A8E9]">forward_to_inbox</span>
+<span>Send Digest to College Desk</span>
+</button>
+</div>
+</div>
+</div>
+<!-- COLUMN 3: Under Review / Institute Verification (1) -->
+<div class="flex flex-col rounded-xl bg-[#1d192d] border border-[#E3AADD]/35 shadow-lg p-4 min-h-[540px]">
+<!-- Column Header -->
+<div class="flex items-center justify-between pb-3 mb-3 border-b border-[#C8A8E9]/20">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#E3AADD] animate-pulse"></span>
+<h3 class="font-title-md text-title-md text-[#F4E7F8] font-semibold">Under Review</h3>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-[#231e38] border border-[#E3AADD]/50 text-[#E3AADD] text-xs font-label-caps font-bold">
+              1
+            </span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Card: Post Matric Scholarship SC -->
+<div class="group relative rounded-xl bg-[#231e38] border border-[#C8A8E9]/30 hover:border-[#E3AADD]/70 p-4 flex flex-col gap-3 shadow-sm hover:shadow-xl transition-all">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded-full bg-[#141024] border border-[#E3AADD]/50 text-[#E3AADD] text-[11px] font-label-caps uppercase font-bold tracking-wider">
+                  MahaDBT Portal
+                </span>
+<span class="text-xs text-[#F2DDDC] font-bold flex items-center gap-1 animate-pulse">
+<span class="w-2 h-2 rounded-full bg-[#E3AADD]"></span>
+                  Stage 2 of 4
+                </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[17px] text-[#F4E7F8] font-semibold leading-snug">
+                  Post Matric Scholarship for SC Students (Maharashtra)
+                </h4>
+<p class="font-body-sm text-body-sm text-[#ccc4cf] text-[13px] mt-0.5">
+                  Social Justice &amp; Special Assistance Dept • Gov of Maharashtra
+                </p>
+</div>
+<div class="pt-1">
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Entitlement Summary</span>
+<span class="font-title-md text-title-md text-[#F4E7F8] font-bold leading-tight block">
+                  ₹60,000 <span class="text-xs text-[#C8A8E9] font-normal">(Full Tuition Waiver + Maintenance)</span>
+</span>
+</div>
+<!-- Stage & Pulsing Progress Tracker -->
+<div class="bg-[#141024]/80 border border-[#C8A8E9]/25 rounded-lg p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between text-xs">
+<span class="font-label-caps text-label-caps text-[#F4E7F8] font-semibold">Verification Stage</span>
+<span class="text-[#E3AADD] font-bold">50% Progress</span>
+</div>
+<!-- Glowing Pulse Progress Bar -->
+<div class="relative w-full h-2 rounded-full bg-[#0f0b1f] overflow-hidden">
+<div class="h-full bg-gradient-to-r from-[#E3AADD] to-[#C8A8E9] rounded-full shadow-[0_0_12px_rgba(227,170,221,0.8)]" style="width: 50%;"></div>
+</div>
+<div class="flex flex-col gap-1 text-[11px]">
+<div class="flex items-center gap-1.5 text-[#F4E7F8]">
+<span class="material-symbols-outlined text-[14px] text-[#E3AADD]">account_balance</span>
+<span class="font-semibold">Nodal Officer Verification</span>
+</div>
+<p class="text-[#968e99] leading-relaxed text-[11px] pl-4">
+                    Assigned to: Directorate of Social Welfare Desk, Mumbai Suburban Division
+                  </p>
+</div>
+</div>
+<!-- Micro Timeline Step View -->
+<div class="flex flex-col gap-1.5 py-1 px-1">
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase">Audit Log Flow</span>
+<div class="relative flex flex-col gap-2 pl-3">
+<div class="relative flex items-center justify-between text-[11px]">
+<span class="text-[#ccc4cf] flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#968e99]"></span> Submitted Oct 02
+                    </span>
+<span class="text-[10px] text-[#968e99]">Application Validated</span>
+</div>
+<div class="relative flex items-center justify-between text-[11px]">
+<span class="text-[#ccc4cf] flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#C8A8E9]"></span> College Approved Oct 08
+                    </span>
+<span class="text-[10px] text-[#C8A8E9]">Principal Sign-off</span>
+</div>
+<div class="relative flex items-center justify-between text-[11px]">
+<span class="text-[#F4E7F8] flex items-center gap-1 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-[#E3AADD] animate-ping"></span> Pending District Officer
+                    </span>
+<span class="text-[10px] text-[#E3AADD] font-bold">Next Stage</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 rounded-lg bg-[#2b273c] hover:bg-[#363248] border border-[#C8A8E9]/40 text-[#F4E7F8] font-label-md text-label-md flex items-center justify-center gap-1 transition-colors font-medium">
+<span class="material-symbols-outlined text-[16px] text-[#E3AADD]">visibility</span>
+<span>Track Officer Remark Logs</span>
+</button>
+</div>
+</div>
+</div>
+<!-- COLUMN 4: Grant Disbursed / Active (1) -->
+<div class="flex flex-col rounded-xl bg-[#1d192d] border border-[#F6BCBA]/35 shadow-lg p-4 min-h-[540px]">
+<!-- Column Header -->
+<div class="flex items-center justify-between pb-3 mb-3 border-b border-[#C8A8E9]/20">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#F6BCBA]"></span>
+<h3 class="font-title-md text-title-md text-[#F4E7F8] font-semibold">Grant Disbursed</h3>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-[#231e38] border border-[#F6BCBA]/50 text-[#F6BCBA] text-xs font-label-caps font-bold">
+              1
+            </span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Card: DST INSPIRE SHE -->
+<div class="group relative rounded-xl bg-[#231e38] border border-[#C8A8E9]/30 hover:border-[#F6BCBA]/70 p-4 flex flex-col gap-3 shadow-md hover:shadow-2xl transition-all">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded-full bg-[#141024] border border-[#C8A8E9]/40 text-[#C8A8E9] text-[11px] font-label-caps uppercase font-bold tracking-wider">
+                  Govt of India (DST)
+                </span>
+<span class="px-2.5 py-0.5 rounded-full bg-[#F6BCBA] text-[#141024] text-[11px] font-label-caps font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[12px] text-[#141024]" style="font-variation-settings: 'FILL' 1;">payments</span>
+                  Active Beneficiary
+                </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[17px] text-[#F4E7F8] font-semibold leading-snug">
+                  DST INSPIRE SHE Scholarship
+                </h4>
+<p class="font-body-sm text-body-sm text-[#ccc4cf] text-[13px] mt-0.5">
+                  Innovation in Science Pursuit for Inspired Research
+                </p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<div>
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Disbursed Amount</span>
+<span class="font-title-md text-title-md text-[#F4E7F8] font-bold">₹80,000 / yr</span>
+</div>
+<div class="text-right">
+<span class="font-label-caps text-[10px] text-[#968e99] uppercase block">Cycle</span>
+<span class="text-xs text-[#C8A8E9] font-semibold">FY 2024-25 (Batch A)</span>
+</div>
+</div>
+<!-- Status Chip Disbursed Details -->
+<div class="p-3 rounded-xl bg-[#141024] border border-[#C8A8E9]/30 text-[#F4E7F8] flex flex-col gap-1.5 shadow-inner">
+<div class="flex items-center gap-1.5 text-xs font-semibold text-[#F4E7F8]">
+<span class="material-symbols-outlined text-[16px] text-[#C3C7F4]">check_circle</span>
+<span>Disbursed via PFMS Portal</span>
+</div>
+<p class="text-[12px] font-body-sm text-[#ccc4cf] leading-snug">
+                  Credited to Canara Bank A/C <span class="font-mono text-[#F2DDDC]">****4910</span>
+</p>
+<div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#C8A8E9]/20 text-[#ccc4cf]">
+<span class="font-label-caps text-[9px] uppercase text-[#968e99]">UTR / PFMS Ref:</span>
+<span class="font-mono text-[#F4E7F8] font-bold">PFMS-CR-99248102</span>
+</div>
+</div>
+<!-- Next Obligation / Action Required -->
+<div class="rounded-lg bg-[#0f0b1f]/90 border border-[#F6BCBA]/30 p-3 flex flex-col gap-1.5">
+<div class="flex items-center gap-1 text-[11px] font-label-caps uppercase text-[#F6BCBA] font-bold">
+<span class="material-symbols-outlined text-[13px]">notification_important</span>
+<span>Mandatory Next Action</span>
+</div>
+<p class="text-[12px] text-[#F2DDDC] font-medium leading-relaxed">
+                  Upload 1st Year Marksheet &amp; Summer Project Report by May 2025 to retain 2nd year release.
+                </p>
+</div>
+<button class="w-full py-2 rounded-lg bg-[#2b273c] hover:bg-[#363248] border border-[#C8A8E9]/40 text-[#F4E7F8] font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors font-medium">
+<span class="material-symbols-outlined text-[16px] text-[#C8A8E9]">receipt_long</span>
+<span>Download Disbursal Challan</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Bottom Activity Log & Live Notification Strip -->
+<section class="w-full rounded-xl bg-[#1d192d] border border-[#C8A8E9]/40 shadow-md p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3 w-full md:w-auto">
+<div class="w-9 h-9 rounded-lg bg-[#C8A8E9] flex items-center justify-center text-[#141024] shrink-0 shadow-sm font-bold">
+<span class="material-symbols-outlined text-[20px]">notifications_active</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-label-caps text-[#C3C7F4] uppercase tracking-wider font-bold">Recent Updates</span>
+<span class="w-1 h-1 rounded-full bg-[#C8A8E9]"></span>
+<span class="text-xs text-[#968e99]">Real-Time Webhook</span>
+</div>
+<p class="font-body-md text-body-md text-[#F4E7F8] text-[14px]">
+            Institute verified domicile certificate on MahaDBT portal <span class="text-[#E3AADD] font-semibold">2 hours ago</span>.
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-3 w-full md:w-auto justify-end">
+<button class="text-xs font-label-md text-[#C3C7F4] hover:text-[#F4E7F8] flex items-center gap-1 transition-colors font-medium">
+<span class="material-symbols-outlined text-[16px]">sync</span>
+<span>Check Status Now</span>
+</button>
+<span class="text-[#968e99]/50">|</span>
+<button class="text-xs font-label-md text-[#C3C7F4] hover:text-[#F4E7F8] flex items-center gap-1 transition-colors font-medium">
+<span>View All System Activity Logs</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+</button>
+</div>
+</section>
+</div>
+</div></main><footer class="w-full bg-[#0f0b1f]/95 border-t border-[#C8A8E9]/25 mt-space-2xl"><div class="max-w-[1360px] mx-auto px-gutter py-space-xl flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><img alt="ScholarNav Logo" class="h-6 w-auto object-contain opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-fgDc7BYRokRtHY96dAXJJv910WfMbRjS7Z6SLQNv3ELp5zUskMpE2pIE4fOZ5mHRjJSS5a9o8yTmaioLO1MwM4Mgr5eJ10UgC_HiG6T3y578F6XMBz3G8r9BtugKQPKylk7pUKY4sslNYb7UiL9KdsRPo7JmHHx_0qFNY3iNelbj5pJOL1VpO4lLYozaSpQoLneLjre6hopXWwasLQkqh3XjfT-ud5x7SMJZAB0"><span class="font-title-md text-title-md text-[#F4E7F8] font-bold">ScholarNav</span><span class="font-body-sm text-body-sm text-[#ccc4cf] ml-space-sm">Empowering national educational mobility through verified government &amp; institutional welfare access.</span></div><div class="flex items-center gap-space-lg text-[#C3C7F4] font-label-md text-label-md"><a class="hover:text-[#F4E7F8] transition-colors" href="#">National Portal Registry</a><a class="hover:text-[#F4E7F8] transition-colors" href="#">Data Policy</a><a class="hover:text-[#F4E7F8] transition-colors" href="#">Public Grievance Helpdesk</a></div></div></footer></body></html>

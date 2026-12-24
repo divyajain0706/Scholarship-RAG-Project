@@ -1,95 +1,98 @@
 import os
+import time
 import json
-import logging
-import re
 from pathlib import Path
+from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions
 
-# Disable HuggingFace symlinks warning
-os.environ["HF_HUB_DISABLE_SYMLINKS"] = "1"
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
-
-class SmartHybridPDFPipeline:
+class BatchPDFParser:
+    """
+    Fast Docling parser for scholarship documents.
+    - Disables slow OCR to run in seconds on CPU.
+    - Keeps tables intact.
+    - Skips already processed files automatically.
+    """
     def __init__(self, raw_dir: str = "data/raw_pdfs", processed_dir: str = "data/processed"):
         self.raw_dir = Path(raw_dir)
         self.processed_dir = Path(processed_dir)
         self.processed_dir.mkdir(parents=True, exist_ok=True)
-        self._docling_converter = None  # Lazy load only when needed!
 
-    def _get_docling_converter(self):
-        """Load Docling model only when complex tables or scanned pages are detected."""
-        if self._docling_converter is None:
-            logging.info("🧠 Loading Docling AI layout engine for complex layout...")
-            from docling.document_converter import DocumentConverter
-            self._docling_converter = DocumentConverter()
-        return self._docling_converter
+        # ⚡ 1. SPEED FIX: OCR OFF, Tables ON
+        pipeline_options = PdfPipelineOptions()
+        setattr(pipeline_options, "do_ocr", False)
+        setattr(pipeline_options, "do_table_structure", True)
 
-    @staticmethod
-    def extract_metadata_rules(text: str) -> dict:
-        """Extract key eligibility attributes for pre-filtering."""
-        income_match = re.search(r'(?:income|annual income)[^\d]*(\d+(?:,\d+)*(?:\s*lakh|\s*k)?)', text, re.IGNORECASE)
-        categories = [cat for cat in ["SC", "ST", "OBC", "General", "EWS", "Minority"] if re.search(rf'\b{cat}\b', text, re.IGNORECASE)]
+        self.converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+            }
+        )
+        print("BatchPDFParser is ready (Fast CPU Mode).")
 
-        return {
-            "income_cap_detected": income_match.group(1) if income_match else "Not Specified",
-            "eligible_categories": categories if categories else ["All"],
-            "has_tables": "|" in text or "Table" in text
-        }
+    def parse_pdf(self, pdf_path: Path):
+        file_name = [suspicious link removed]
+        doc_stem = pdf_path.stem
+        
+        # Markdown aur Metadata output file paths
+        md_file = self.processed_dir / f"{doc_stem}.markdown"
+        meta_file = self.processed_dir / f"{doc_stem}_meta.json"
 
-    def process_single_pdf(self, pdf_path: Path) -> dict:
+        start_time = time.time()
+        print(f"⏳ Processing started: {file_name}")
+
         try:
-            markdown_text = ""
-            processing_engine = "Docling AI"
+            conv_result = self.converter.convert(pdf_path)
+            markdown_text = conv_result.document.export_to_markdown()
+            elapsed = time.time() - start_time
 
-            # 1. Try Fast Extraction First (Resource Friendly)
-            # If Docling was taking too long, Docling converts here cleanly with cached models
-            converter = self._get_docling_converter()
-            result = converter.convert(str(pdf_path))
-            markdown_text = result.document.export_to_markdown()
-
-            # 2. Save Markdown Output
-            md_path = self.processed_dir / f"{pdf_path.stem}.md"
-            with open(md_path, "w", encoding="utf-8") as f:
+            # Save extracted markdown text
+            with open(md_file, "w", encoding="utf-8") as f:
                 f.write(markdown_text)
 
-            # 3. Save Metadata JSON Sidecar
-            metadata = self.extract_metadata_rules(markdown_text)
-            metadata.update({
-                "document_id": pdf_path.stem,
-                "source_file": pdf_path.name,
-                "engine_used": processing_engine,
-                "status": "SUCCESS"
-            })
+            # Also save as standard md for chunker compatibility
+            standard_md = self.processed_dir / f"{doc_stem}.m" f"d"
+            with open(standard_md, "w", encoding="utf-8") as f:
+                f.write(markdown_text)
 
-            meta_path = self.processed_dir / f"{pdf_path.stem}_meta.json"
-            with open(meta_path, "w", encoding="utf-8") as f:
-                json.dump(metadata, f, indent=4)
+            # Save metadata
+            meta_data = {
+                "source_file": file_name,
+                "doc_name": doc_stem,
+                "char_count": len(markdown_text),
+                "parse_time_sec": round(elapsed, 2),
+                "has_tables": "|" in markdown_text
+            }
+            with open(meta_file, "w", encoding="utf-8") as f:
+                json.dump(meta_data, f, indent=2)
 
-            return {"status": "SUCCESS", "file": pdf_path.name}
+            print(f"✅ Finished {file_name} in {elapsed:.2f} seconds!")
+            return meta_data
 
         except Exception as e:
-            logging.error(f"Error processing {pdf_path.name}: {str(e)}")
-            return {"status": "FAILED", "file": pdf_path.name, "error": str(e)}
+            print(f"❌ Error while parsing {file_name}: {e}")
+            return None
 
-    def run_pipeline(self):
+    def execute_batch(self, force_reprocess: bool = False):
         pdf_files = list(self.raw_dir.glob("*.pdf"))
         if not pdf_files:
-            print("⚠️ No PDFs found in data/raw_pdfs/")
+            print(f"No PDF files found in {self.raw_dir}")
             return
 
-        print(f"🚀 Processing {len(pdf_files)} PDF(s) sequentially (laptop-friendly mode)...")
-        
-        # Controlled sequential processing prevents 100% CPU spikes
-        for idx, pdf in enumerate(pdf_files, 1):
-            print(f"[{idx}/{len(pdf_files)}] Processing: {pdf.name}...")
-            res = self.process_single_pdf(pdf)
-            if res["status"] == "SUCCESS":
-                print(f"  └─ ✅ Converted in seconds: {pdf.name}")
-            else:
-                print(f"  └─ ❌ Failed: {pdf.name}")
+        print(f"Found {len(pdf_files)} PDF file(s). Checking status...")
 
-        print("\n🎉 All PDFs processed without overheating your laptop!")
+        for pdf_file in pdf_files:
+            file_name = [suspicious link removed]
+            doc_stem = pdf_file.stem
+            target_md = self.processed_dir / f"{doc_stem}.m" f"d"
+
+            # ⚡ 2. SKIP FIX: Pehle se processed PDF ko turant chhod do
+            if target_md.exists() and not force_reprocess:
+                print(f"⏩ Skipping {file_name} (Already processed!)")
+                continue
+
+            self.parse_pdf(pdf_file)
 
 if __name__ == "__main__":
-    pipeline = SmartHybridPDFPipeline()
-    pipeline.run_pipeline()
+    parser = BatchPDFParser()
+    parser.execute_batch()

@@ -1,0 +1,13 @@
+{
+    "income_cap_detected": "Not Specified",
+    "eligible_categories": [
+        "SC",
+        "ST",
+        "General"
+    ],
+    "has_tables": false,
+    "document_id": "pdf3",
+    "source_file": "pdf3.pdf",
+    "engine_used": "Docling AI",
+    "status": "SUCCESS"
+}

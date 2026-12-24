@@ -1,4 +1,0 @@
-docling
-streamlit
-torch
-torchvision

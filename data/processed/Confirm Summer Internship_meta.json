@@ -1,0 +1,11 @@
+{
+    "income_cap_detected": "Not Specified",
+    "eligible_categories": [
+        "All"
+    ],
+    "has_tables": true,
+    "document_id": "Confirm Summer Internship",
+    "source_file": "Confirm Summer Internship.pdf",
+    "engine_used": "Docling AI",
+    "status": "SUCCESS"
+}

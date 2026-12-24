@@ -1,6 +1,9 @@
 import os
 import streamlit as st
 
+from dotenv import load_dotenv
+load_dotenv(override=True)
+
 # --- Page Configuration ---
 st.set_page_config(
     page_title="ScholarNav — Scheme Eligibility Platform",
@@ -222,26 +225,34 @@ st.markdown(
 def run_rag_query(query_text: str):
     """Execute retrieval + guardrail + grounded generation."""
     if pipeline_ready and vector_store and guardrail:
-        search_fn = getattr(vector_store, "search")
+        # 1. Retrieve chunks using HybridVectorStore.search_hybrid
+        search_fn = (
+            getattr(vector_store, "search_hybrid", None)
+            or getattr(vector_store, "search", None)
+        )
         raw_chunks = search_fn(query_text, top_k=st.session_state["top_k"])
 
+        # 2. Filter via RelevanceGuardrail
         filter_fn = (
             getattr(guardrail, "filter_chunks", None)
             or getattr(guardrail, "filter_context", None)
             or getattr(guardrail, "audit_chunks", None)
+            or getattr(guardrail, "filter", None)
         )
         filtered_chunks = filter_fn(query_text, raw_chunks) if filter_fn else raw_chunks
 
-        active_key = st.session_state.get("groq_key") or os.environ.get("GROQ_API_KEY")
+        # 3. Generate grounded answer via GroundedAnswerGenerator
+        active_key = (st.session_state.get("groq_key") or os.environ.get("GROQ_API_KEY") or "").strip()
         generator = GroundedAnswerGenerator(api_key=active_key)
         result = generator.generate_answer(query_text, filtered_chunks)
 
-        return (
-            result.get("answer", "No response generated."),
-            result.get("citations", []),
-        )
+        if isinstance(result, dict):
+            return (
+                result.get("answer", "No response generated."),
+                result.get("citations", []),
+            )
+        return str(result), []
 
-    # Graceful offline / unindexed fallback
     return (
         f"System is running in preview mode (index not loaded). "
         f"Your query **'{query_text}'** will be evaluated against official circulars using your "
