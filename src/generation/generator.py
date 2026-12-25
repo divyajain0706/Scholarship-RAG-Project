@@ -17,6 +17,30 @@ class GroundedAnswerGenerator:
         self.model = model
         self.client = Groq(api_key=self.api_key) if self.api_key else None
 
+    def translate_for_search(self, query: str) -> str:
+        """If query is non-English (e.g., Hindi/Marathi), return English search keywords."""
+        if all(ord(c) < 128 for c in query) or not self.client:
+            return query
+        try:
+            resp = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Translate the following scholarship question into a concise English "
+                            "search query. Output ONLY the English query, nothing else."
+                        ),
+                    },
+                    {"role": "user", "content": query},
+                ],
+                temperature=0.0,
+                max_tokens=80,
+            )
+            return resp.choices[0].message.content.strip() or query
+        except Exception:
+            return query
+
     def _format_context(self, chunks: List[Any]) -> tuple[str, List[Dict[str, str]]]:
         """Normalize chunks (dicts or objects) into numbered context blocks and citations."""
         context_blocks = []
@@ -63,10 +87,11 @@ class GroundedAnswerGenerator:
         system_prompt = (
             "You are ScholarNav, an expert Indian government scholarship and scheme eligibility assistant.\n"
             "Rules:\n"
-            "1. Answer the user's question clearly in natural, easy-to-understand English — DO NOT copy-paste raw PDF paragraphs.\n"
+            "1. Answer the user's question clearly in natural, easy-to-understand language — DO NOT copy-paste raw PDF paragraphs.\n"
             "2. Synthesize the rules, limits, and conditions into clean bullet points or a short structured explanation.\n"
             "3. Base EVERY fact strictly on the provided official extracts. If a detail is not in the extracts, say so honestly.\n"
-            "4. Cite supporting extracts inline using [1], [2], etc."
+            "4. Cite supporting extracts inline using [1], [2], etc.\n"
+            "5. ALWAYS reply in the exact same language as the user's question (e.g., Marathi for Marathi, Hindi for Hindi, English for English), even if the extracts are in English or information is missing."
         )
 
         user_prompt = (

@@ -1,7 +1,9 @@
+import json
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 import streamlit as st
 
-from dotenv import load_dotenv
 load_dotenv(override=True)
 
 # --- Page Configuration ---
@@ -14,6 +16,29 @@ st.set_page_config(
 
 chat_message = getattr(st, "chat_message")
 chat_input = getattr(st, "chat_input")
+
+# --- Persistent Local Storage Helpers ---
+TRACKER_FILE = Path("data/tracker.json")
+DEFAULT_TRACKER = [
+    {"scheme": "National Overseas Scholarship (NOS)", "status": "Saved", "grant": "Full Tuition + Stipend"},
+    {"scheme": "INSPIRE SHE Scholarship", "status": "Documents Ready", "grant": "₹80,000 / year"},
+    {"scheme": "ICCR General Scholarship", "status": "Submitted", "grant": "Tuition + HRA"},
+]
+
+
+def load_tracker():
+    if TRACKER_FILE.exists():
+        try:
+            return json.loads(TRACKER_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return [dict(item) for item in DEFAULT_TRACKER]
+
+
+def save_tracker(items):
+    TRACKER_FILE.parent.mkdir(parents=True, exist_ok=True)
+    TRACKER_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+
 
 # --- Session State Initialization ---
 defaults = {
@@ -32,11 +57,7 @@ defaults = {
     },
     "active_chat": "Current Session",
     "pending_prompt": None,
-    "tracker_items": [
-        {"scheme": "National Overseas Scholarship (NOS)", "status": "Saved", "grant": "Full Tuition + Stipend"},
-        {"scheme": "INSPIRE SHE Scholarship", "status": "Documents Ready", "grant": "₹80,000 / year"},
-        {"scheme": "ICCR General Scholarship", "status": "Submitted", "grant": "Tuition + HRA"},
-    ],
+    "tracker_items": load_tracker(),
 }
 
 for k, v in defaults.items():
@@ -223,28 +244,41 @@ st.markdown(
 
 
 def run_rag_query(query_text: str):
-    """Execute retrieval + guardrail + grounded generation."""
+    """Execute translation + hybrid retrieval + guardrail + profile-aware grounded generation."""
     if pipeline_ready and vector_store and guardrail:
-        # 1. Retrieve chunks using HybridVectorStore.search_hybrid
+        # 1. Initialize generator & translate non-English query for search
+        active_key = (st.session_state.get("groq_key") or os.environ.get("GROQ_API_KEY") or "").strip()
+        generator = GroundedAnswerGenerator(api_key=active_key)
+
+        translate_fn = getattr(generator, "translate_for_search", None)
+        search_query = translate_fn(query_text) if translate_fn else query_text
+
+        # 2. Retrieve chunks using English search_query
         search_fn = (
             getattr(vector_store, "search_hybrid", None)
             or getattr(vector_store, "search", None)
         )
-        raw_chunks = search_fn(query_text, top_k=st.session_state["top_k"])
+        raw_chunks = search_fn(search_query, top_k=st.session_state["top_k"])
 
-        # 2. Filter via RelevanceGuardrail
+        # 3. Filter via RelevanceGuardrail
         filter_fn = (
             getattr(guardrail, "filter_chunks", None)
             or getattr(guardrail, "filter_context", None)
             or getattr(guardrail, "audit_chunks", None)
             or getattr(guardrail, "filter", None)
         )
-        filtered_chunks = filter_fn(query_text, raw_chunks) if filter_fn else raw_chunks
+        filtered_chunks = filter_fn(search_query, raw_chunks) if filter_fn else raw_chunks
 
-        # 3. Generate grounded answer via GroundedAnswerGenerator
-        active_key = (st.session_state.get("groq_key") or os.environ.get("GROQ_API_KEY") or "").strip()
-        generator = GroundedAnswerGenerator(api_key=active_key)
-        result = generator.generate_answer(query_text, filtered_chunks)
+        # 4. Attach active user profile context & generate answer in original language
+        profile_note = (
+            f"[User Profile Context: State={st.session_state['state_domicile']}, "
+            f"Category={st.session_state['social_category']}, "
+            f"Annual Family Income=₹{st.session_state['annual_income']:,}, "
+            f"Education={st.session_state['education_level']}]"
+        )
+        llm_query = f"{query_text}\n\n{profile_note}"
+
+        result = generator.generate_answer(llm_query, filtered_chunks)
 
         if isinstance(result, dict):
             return (
@@ -260,6 +294,18 @@ def run_rag_query(query_text: str):
         f"Income ₹{st.session_state['annual_income']:,}).",
         [],
     )
+
+
+def render_citations(citations):
+    """Render official source citations cleanly."""
+    if not citations:
+        return
+    with st.expander("View Official Sources"):
+        for cite in citations:
+            label = cite.get("source") or cite.get("doc") or "Official Circular"
+            excerpt = cite.get("excerpt") or cite.get("section") or ""
+            st.markdown(f"- **{label}**" + (f" — _{excerpt}_" if excerpt else ""))
+
 
 from src.auth import render_auth_gate
 render_auth_gate()
@@ -376,16 +422,22 @@ if st.session_state["active_tab"] == "Chat Assistant":
     for msg in messages:
         with chat_message(msg["role"]):
             st.write(msg["content"])
-            if msg.get("citations"):
-                with st.expander("View Official Sources"):
-                    for cite in msg["citations"]:
-                        st.markdown(f"- **{cite.get('doc', 'Circular')}** — {cite.get('section', 'Section')}")
+            render_citations(msg.get("citations"))
 
     # Handle input
     user_input = chat_input("Message ScholarNav...")
     active_query = st.session_state.pop("pending_prompt", None) or user_input
 
     if active_query:
+        # Auto-rename generic chat titles on the first message
+        if not messages and (active_chat == "Current Session" or active_chat.startswith("Chat ")):
+            short_title = active_query[:34].strip() + ("..." if len(active_query) > 34 else "")
+            if short_title not in st.session_state["conversations"]:
+                st.session_state["conversations"][short_title] = st.session_state["conversations"].pop(active_chat)
+                st.session_state["active_chat"] = short_title
+                active_chat = short_title
+                messages = st.session_state["conversations"][active_chat]
+
         messages.append({"role": "user", "content": active_query})
         with chat_message("user"):
             st.write(active_query)
@@ -394,10 +446,7 @@ if st.session_state["active_tab"] == "Chat Assistant":
             with st.spinner("Searching official circulars..."):
                 answer_text, citations = run_rag_query(active_query)
             st.write(answer_text)
-            if citations:
-                with st.expander("View Official Sources"):
-                    for cite in citations:
-                        st.markdown(f"- **{cite.get('doc', 'Circular')}** — {cite.get('section', 'Section')}")
+            render_citations(citations)
 
         messages.append({"role": "assistant", "content": answer_text, "citations": citations})
         st.rerun()
@@ -408,10 +457,12 @@ if st.session_state["active_tab"] == "Chat Assistant":
 # ==============================================================================
 elif st.session_state["active_tab"] == "Scheme Directory":
     st.markdown("## Scheme Directory")
-    st.markdown("<div class='muted-text'>Browse indexed government scholarships and ask the assistant directly.</div>", unsafe_allow_html=True)
+    st.markdown("<div class='muted-text'>Browse indexed government scholarships, check your eligibility, or save them to your tracker.</div>", unsafe_allow_html=True)
     st.markdown("")
 
-    search_term = st.text_input("Search schemes by name or ministry", placeholder="e.g., INSPIRE, Overseas, ICCR...")
+    f_col1, f_col2 = st.columns([3, 1.5])
+    search_term = f_col1.text_input("Search schemes by name, ministry, or keyword", placeholder="e.g., INSPIRE, Overseas, ICCR...")
+    level_filter = f_col2.selectbox("Education Level", ["All", "UG", "PG", "Ph.D."])
 
     schemes = [
         {
@@ -419,6 +470,7 @@ elif st.session_state["active_tab"] == "Scheme Directory":
             "ministry": "Ministry of Social Justice & Empowerment",
             "benefit": "Full Tuition + US $15,400 / year living allowance",
             "eligibility": "SC / Landless Agricultural Laborers · Family income ≤ ₹8,00,000",
+            "levels": ["PG", "Ph.D."],
             "query": "Explain the complete eligibility and allowances for National Overseas Scholarship.",
         },
         {
@@ -426,6 +478,7 @@ elif st.session_state["active_tab"] == "Scheme Directory":
             "ministry": "Department of Science & Technology (DST)",
             "benefit": "₹80,000 / year (₹60,000 stipend + ₹20,000 summer project)",
             "eligibility": "Top 1% in Class 12 Board · Natural & Basic Sciences (UG/PG)",
+            "levels": ["UG", "PG"],
             "query": "What are the eligibility rules and stipend details for INSPIRE SHE?",
         },
         {
@@ -433,14 +486,21 @@ elif st.session_state["active_tab"] == "Scheme Directory":
             "ministry": "Indian Council for Cultural Relations",
             "benefit": "Tuition Waiver + Monthly Stipend + HRA + Contingency",
             "eligibility": "Undergraduate, Postgraduate, and Ph.D. programs",
+            "levels": ["UG", "PG", "Ph.D."],
             "query": "What allowances and accommodation rules apply to ICCR scholarships?",
         },
     ]
 
     filtered = [
         s for s in schemes
-        if not search_term or search_term.lower() in s["name"].lower() or search_term.lower() in s["ministry"].lower()
+        if (not search_term or search_term.lower() in (s["name"] + s["ministry"] + s["eligibility"]).lower())
+        and (level_filter == "All" or level_filter in s["levels"])
     ]
+
+    if not filtered:
+        st.info("No schemes matched your filter. Try clearing the search box or asking the Chat Assistant directly.")
+
+    saved_names = {item["scheme"] for item in st.session_state["tracker_items"]}
 
     for idx, s in enumerate(filtered):
         st.markdown(
@@ -454,18 +514,36 @@ elif st.session_state["active_tab"] == "Scheme Directory":
             """,
             unsafe_allow_html=True,
         )
-        col_a, col_b, _ = st.columns([1.5, 1.5, 4])
+        col_a, col_b, col_c, _ = st.columns([1.4, 1.6, 1.4, 2.6])
         if col_a.button("Ask AI about this", key=f"ask_dir_{idx}", use_container_width=True):
             st.session_state["pending_prompt"] = s["query"]
             st.session_state["active_tab"] = "Chat Assistant"
             st.rerun()
-        if col_b.button("Save to Tracker", key=f"save_dir_{idx}", use_container_width=True):
-            existing = [item["scheme"] for item in st.session_state["tracker_items"]]
-            if s["name"] not in existing:
-                st.session_state["tracker_items"].append(
-                    {"scheme": s["name"], "status": "Saved", "grant": s["benefit"]}
-                )
-                st.toast(f"Saved {s['name']} to Application Tracker.")
+
+        if col_b.button("Check My Eligibility", key=f"elig_dir_{idx}", use_container_width=True):
+            st.session_state["pending_prompt"] = (
+                f"Based on my profile (State: {st.session_state['state_domicile']}, "
+                f"Category: {st.session_state['social_category']}, "
+                f"Annual Family Income: ₹{st.session_state['annual_income']:,}, "
+                f"Education: {st.session_state['education_level']}), "
+                f"am I eligible for {s['name']}? List the exact rules and any missing details."
+            )
+            st.session_state["active_tab"] = "Chat Assistant"
+            st.rerun()
+
+        is_saved = s["name"] in saved_names
+        if col_c.button(
+            "Saved ✓" if is_saved else "Save to Tracker",
+            key=f"save_dir_{idx}",
+            disabled=is_saved,
+            use_container_width=True,
+        ):
+            st.session_state["tracker_items"].append(
+                {"scheme": s["name"], "status": "Saved", "grant": s["benefit"]}
+            )
+            save_tracker(st.session_state["tracker_items"])
+            st.toast(f"Saved {s['name']} to Application Tracker.")
+            st.rerun()
 
 
 # ==============================================================================
@@ -473,34 +551,62 @@ elif st.session_state["active_tab"] == "Scheme Directory":
 # ==============================================================================
 elif st.session_state["active_tab"] == "Application Tracker":
     st.markdown("## Application Tracker")
-    st.markdown("<div class='muted-text'>Track your scholarship applications across stages.</div>", unsafe_allow_html=True)
+    st.markdown("<div class='muted-text'>Track your scholarship applications across stages, check required documents, or add new schemes.</div>", unsafe_allow_html=True)
     st.markdown("")
+
+    with st.expander("＋ Add Scheme to Tracker"):
+        with st.form("add_tracker_form", clear_on_submit=True):
+            c_name, c_grant, c_status = st.columns([2, 2, 1.5])
+            new_scheme = c_name.text_input("Scheme Name", placeholder="e.g., Post Matric Scholarship")
+            new_grant = c_grant.text_input("Benefit / Grant", placeholder="e.g., Tuition + ₹1,200/month")
+            new_status = c_status.selectbox("Initial Stage", ["Saved", "Documents Ready", "Submitted", "Approved"])
+            if st.form_submit_button("Add to Tracker", type="primary"):
+                if new_scheme.strip():
+                    st.session_state["tracker_items"].append(
+                        {"scheme": new_scheme.strip(), "status": new_status, "grant": new_grant.strip() or "Check circular"}
+                    )
+                    save_tracker(st.session_state["tracker_items"])
+                    st.rerun()
 
     statuses = ["Saved", "Documents Ready", "Submitted", "Approved"]
     cols = st.columns(4)
 
     for col, status in zip(cols, statuses):
         with col:
-            st.markdown(f"**{status}**")
+            items = [(i, item) for i, item in enumerate(st.session_state["tracker_items"]) if item["status"] == status]
+            st.markdown(f"**{status}** ({len(items)})")
             st.markdown("---")
-            items = [item for item in st.session_state["tracker_items"] if item["status"] == status]
             if not items:
                 st.markdown("<div class='muted-text'>No items</div>", unsafe_allow_html=True)
-            for idx, item in enumerate(items):
+
+            s_idx = statuses.index(status)
+            for orig_idx, item in items:
                 st.markdown(
                     f"""
-                    <div class="mono-card" style="padding:12px 14px;">
+                    <div class="mono-card" style="padding:12px 14px; margin-bottom:8px;">
                         <div style="font-weight:600; font-size:0.88rem; margin-bottom:4px;">{item['scheme']}</div>
                         <div class="muted-text" style="font-size:0.78rem;">{item['grant']}</div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
-                next_idx = statuses.index(status) + 1
-                if next_idx < len(statuses):
-                    if st.button(f"Move to {statuses[next_idx]}", key=f"mv_{status}_{idx}", use_container_width=True):
-                        item["status"] = statuses[next_idx]
-                        st.rerun()
+                b1, b2, b3, b4 = st.columns([1, 1, 1.3, 1])
+                if s_idx > 0 and b1.button("←", key=f"back_{orig_idx}", help=f"Move back to {statuses[s_idx - 1]}", use_container_width=True):
+                    st.session_state["tracker_items"][orig_idx]["status"] = statuses[s_idx - 1]
+                    save_tracker(st.session_state["tracker_items"])
+                    st.rerun()
+                if s_idx < len(statuses) - 1 and b2.button("→", key=f"fwd_{orig_idx}", help=f"Move to {statuses[s_idx + 1]}", use_container_width=True):
+                    st.session_state["tracker_items"][orig_idx]["status"] = statuses[s_idx + 1]
+                    save_tracker(st.session_state["tracker_items"])
+                    st.rerun()
+                if b3.button("Docs", key=f"docs_{orig_idx}", help="Ask AI for required documents", use_container_width=True):
+                    st.session_state["pending_prompt"] = f"List all documents required to apply for {item['scheme']}."
+                    st.session_state["active_tab"] = "Chat Assistant"
+                    st.rerun()
+                if b4.button("✕", key=f"del_{orig_idx}", help="Remove from tracker", use_container_width=True):
+                    st.session_state["tracker_items"].pop(orig_idx)
+                    save_tracker(st.session_state["tracker_items"])
+                    st.rerun()
 
 
 # ==============================================================================
@@ -517,19 +623,14 @@ elif st.session_state["active_tab"] == "Settings & Profile":
         with st.form("profile_form"):
             name_val = st.text_input("Full Name", value=st.session_state["user_name"])
             email_val = st.text_input("Email Address", value=st.session_state["user_email"])
-            state_val = st.selectbox(
-                "State of Domicile",
-                ["All India", "Maharashtra", "Delhi", "Karnataka", "Uttar Pradesh", "Tamil Nadu", "Other"],
-                index=["All India", "Maharashtra", "Delhi", "Karnataka", "Uttar Pradesh", "Tamil Nadu", "Other"].index(
-                    st.session_state["state_domicile"]
-                ),
-            )
+            state_options = ["All India", "Maharashtra", "Delhi", "Karnataka", "Uttar Pradesh", "Tamil Nadu", "Other"]
+            state_idx = state_options.index(st.session_state["state_domicile"]) if st.session_state["state_domicile"] in state_options else 0
+            state_val = st.selectbox("State of Domicile", state_options, index=state_idx)
+
             cat_options = ["All Categories", "Scheduled Caste (SC)", "Scheduled Tribe (ST)", "OBC", "EWS", "General"]
-            cat_val = st.selectbox(
-                "Social Category",
-                cat_options,
-                index=cat_options.index(st.session_state["social_category"]),
-            )
+            cat_idx = cat_options.index(st.session_state["social_category"]) if st.session_state["social_category"] in cat_options else 0
+            cat_val = st.selectbox("Social Category", cat_options, index=cat_idx)
+
             inc_val = st.number_input(
                 "Annual Family Income (₹)",
                 min_value=0,
@@ -538,11 +639,8 @@ elif st.session_state["active_tab"] == "Settings & Profile":
                 step=50000,
             )
             deg_options = ["All Levels", "Undergraduate (UG)", "Postgraduate (PG)", "Ph.D. / Doctorate", "Research Internship"]
-            deg_val = st.selectbox(
-                "Education Level",
-                deg_options,
-                index=deg_options.index(st.session_state["education_level"]),
-            )
+            deg_idx = deg_options.index(st.session_state["education_level"]) if st.session_state["education_level"] in deg_options else 0
+            deg_val = st.selectbox("Education Level", deg_options, index=deg_idx)
 
             if st.form_submit_button("Save Profile", type="primary"):
                 st.session_state["user_name"] = name_val
@@ -551,7 +649,7 @@ elif st.session_state["active_tab"] == "Settings & Profile":
                 st.session_state["social_category"] = cat_val
                 st.session_state["annual_income"] = inc_val
                 st.session_state["education_level"] = deg_val
-                st.success("Profile saved.")
+                st.success("Profile saved. Your Chat Assistant and Eligibility Checks will now use these details.")
 
     with s_tab2:
         st.markdown("**Theme Mode**")
@@ -567,6 +665,20 @@ elif st.session_state["active_tab"] == "Settings & Profile":
             st.rerun()
 
     with s_tab3:
+        chunk_count = len(getattr(vector_store, "chunks", [])) if vector_store else 0
+        st.markdown(
+            f"""
+            <div class="mono-card">
+                <div style="font-weight:600; margin-bottom:6px;">Backend Pipeline Status</div>
+                <div class="muted-text">
+                    Vector Index: {"Loaded (" + str(chunk_count) + " chunks)" if pipeline_ready else "Not Loaded"} ·
+                    Groq Key: {"Configured" if (st.session_state.get("groq_key") or os.environ.get("GROQ_API_KEY")) else "Missing"}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         key_input = st.text_input(
             "Groq API Key",
             type="password",
